@@ -2,6 +2,7 @@
 using System;
 using System.Text;
 using System.Buffers;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Azure.Cosmos;
@@ -35,6 +36,7 @@ public sealed class CosmosContainerUtil : ICosmosContainerUtil
     private readonly string _defaultEndpoint;
     private readonly string _defaultAccountKey;
     private readonly string _defaultAccountKeyHash;
+    private static readonly ConditionalWeakTable<string, string> _accountKeyHashes = new();
     private readonly string _defaultDatabaseName;
 
     // 🔑 VALUE-TYPE KEY — no allocations per lookup
@@ -158,7 +160,7 @@ public sealed class CosmosContainerUtil : ICosmosContainerUtil
     {
         return new CosmosContainerKey(endpoint, databaseName, containerName)
         {
-            AccountKeyHash = accountKey == _defaultAccountKey ? _defaultAccountKeyHash : GetAccountKeyHash(accountKey)
+            AccountKeyHash = accountKey == _defaultAccountKey ? _defaultAccountKeyHash : _accountKeyHashes.GetValue(accountKey, GetAccountKeyHash)
         };
     }
 
