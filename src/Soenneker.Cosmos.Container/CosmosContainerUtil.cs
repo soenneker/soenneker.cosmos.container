@@ -129,11 +129,9 @@ public sealed class CosmosContainerUtil : ICosmosContainerUtil
 
         while (iterator.HasMoreResults)
         {
-            foreach (ContainerProperties props in await iterator.ReadNextAsync(cancellationToken)
-                                                                .NoSync())
-            {
-                containers.Add(props);
-            }
+            FeedResponse<ContainerProperties> page = await iterator.ReadNextAsync(cancellationToken).NoSync();
+            containers.EnsureCapacity(containers.Count + page.Count);
+            containers.AddRange(page.Resource);
         }
 
         return containers;
