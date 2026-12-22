@@ -24,6 +24,14 @@ namespace Soenneker.Cosmos.Container;
 
 public sealed class CosmosContainerUtil : ICosmosContainerUtil
 {
+    private static readonly Action<ILogger, string, string, Exception?> _logDeletingContainer =
+        LoggerMessage.Define<string, string>(LogLevel.Critical, default,
+            "Deleting container {container} in {database}! ...");
+
+    private static readonly Action<ILogger, string, string, Exception?> _logDeletedContainer =
+        LoggerMessage.Define<string, string>(LogLevel.Warning, default,
+            "Finished deleting container {container} in {database}");
+
     private static readonly Sha256HashingUtil _sha256 = new();
 
     private readonly ILogger<CosmosContainerUtil> _logger;
@@ -92,7 +100,7 @@ public sealed class CosmosContainerUtil : ICosmosContainerUtil
 
     public async ValueTask Delete(string endpoint, string accountKey, string databaseName, string containerName, CancellationToken cancellationToken = default)
     {
-        _logger.LogCritical("Deleting container {container} in {database}! ...", containerName, databaseName);
+        _logDeletingContainer(_logger, containerName, databaseName, null);
 
         CosmosContainerKey key = GetKey(endpoint, accountKey, databaseName, containerName);
         var args = new CosmosContainerArgs(endpoint, accountKey, databaseName, containerName);
@@ -105,7 +113,7 @@ public sealed class CosmosContainerUtil : ICosmosContainerUtil
         await _containers.Remove(key, cancellationToken)
                          .NoSync();
 
-        _logger.LogWarning("Finished deleting container {container} in {database}", containerName, databaseName);
+        _logDeletedContainer(_logger, containerName, databaseName, null);
     }
 
     public ValueTask Delete(string containerName, CancellationToken cancellationToken = default)
